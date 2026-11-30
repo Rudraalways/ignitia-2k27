@@ -1,0 +1,264 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == '2k24.cs1n.2411033@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'category', 'day', 'timeSlot', 'venue', 'description',
+        'price', 'capacity', 'registeredCount', 'teamSize', 'status',
+        'imageUrl', 'featured', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'title', 'category', 'day', 'timeSlot', 'venue', 'description',
+        'price', 'capacity', 'registeredCount', 'teamSize', 'status',
+        'imageUrl', 'featured', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+      && data.category in ['Technical', 'Cultural', 'Pro-Show', 'Workshop', 'Sports']
+      && data.day in ['Day 1 · Mar 19', 'Day 2 · Mar 20', 'Day 3 · Mar 21']
+      && data.timeSlot is string && data.timeSlot.size() >= 3 && data.timeSlot.size() <= 50
+      && data.venue is string && data.venue.size() >= 2 && data.venue.size() <= 100
+      && data.description is string && data.description.size() >= 5 && data.description.size() <= 800
+      && (data.price is int || data.price is float) && data.price >= 0 && data.price <= 50000
+      && data.capacity is int && data.capacity >= 1 && data.capacity <= 10000
+      && data.registeredCount is int && data.registeredCount >= 0 && data.registeredCount <= 10000
+      && data.teamSize is string && data.teamSize.size() >= 1 && data.teamSize.size() <= 40
+      && data.status in ['Open', 'Filling Fast', 'Sold Out', 'Completed']
+      && data.imageUrl is string && data.imageUrl.size() <= 500
+      && data.featured is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll([
+        'ticketCode', 'userId', 'eventId', 'eventTitle', 'eventDay',
+        'eventTimeSlot', 'eventVenue', 'attendeeName', 'attendeeEmail',
+        'attendeePhone', 'college', 'quantity', 'amountPaid',
+        'paymentMethod', 'paymentRef', 'paymentStatus', 'ticketStatus',
+        'checkedIn', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ticketCode', 'userId', 'eventId', 'eventTitle', 'eventDay',
+        'eventTimeSlot', 'eventVenue', 'attendeeName', 'attendeeEmail',
+        'attendeePhone', 'college', 'quantity', 'amountPaid',
+        'paymentMethod', 'paymentRef', 'paymentStatus', 'ticketStatus',
+        'checkedIn', 'createdAt', 'updatedAt'
+      ])
+      && data.ticketCode is string && data.ticketCode.size() >= 8 && data.ticketCode.size() <= 24 && data.ticketCode.matches('^IGN27-[A-Z0-9]{4,16}$')
+      && isValidId(data.userId)
+      && isValidId(data.eventId)
+      && data.eventTitle is string && data.eventTitle.size() >= 2 && data.eventTitle.size() <= 120
+      && data.eventDay is string && data.eventDay.size() >= 2 && data.eventDay.size() <= 40
+      && data.eventTimeSlot is string && data.eventTimeSlot.size() >= 2 && data.eventTimeSlot.size() <= 50
+      && data.eventVenue is string && data.eventVenue.size() >= 2 && data.eventVenue.size() <= 100
+      && data.attendeeName is string && data.attendeeName.size() >= 2 && data.attendeeName.size() <= 100
+      && data.attendeeEmail is string && data.attendeeEmail.size() >= 5 && data.attendeeEmail.size() <= 120
+      && data.attendeePhone is string && data.attendeePhone.size() >= 7 && data.attendeePhone.size() <= 20
+      && data.college is string && data.college.size() >= 2 && data.college.size() <= 120
+      && data.quantity is int && data.quantity >= 1 && data.quantity <= 5
+      && (data.amountPaid is int || data.amountPaid is float) && data.amountPaid >= 0 && data.amountPaid <= 250000
+      && data.paymentMethod in ['Test Card', 'Test UPI', 'Test Netbanking', 'Free Pass']
+      && data.paymentRef is string && data.paymentRef.size() >= 4 && data.paymentRef.size() <= 60
+      && data.paymentStatus in ['Paid (Test)', 'Refunded', 'Pending']
+      && data.ticketStatus in ['Active', 'Checked In', 'Cancelled']
+      && data.checkedIn is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll([
+        'title', 'category', 'year', 'caption', 'imageUrl', 'featured', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'category', 'year', 'caption', 'imageUrl', 'featured', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+      && data.category in ['Pro-Nite', 'Technical', 'Cultural', 'Campus']
+      && data.year is string && data.year.size() >= 2 && data.year.size() <= 20
+      && data.caption is string && data.caption.size() >= 2 && data.caption.size() <= 300
+      && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500
+      && data.featured is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+      && data.keys().hasOnly(['uid', 'displayName', 'email', 'college', 'phone', 'createdAt', 'updatedAt'])
+      && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+      && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+      && (!('college' in data) || (data.college is string && data.college.size() <= 120))
+      && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'addedBy', 'createdAt'])
+      && data.keys().hasOnly(['uid', 'email', 'role', 'addedBy', 'createdAt'])
+      && isValidId(data.uid)
+      && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+      && data.role == 'Organizer Admin'
+      && isValidId(data.addedBy)
+      && data.createdAt is timestamp;
+    }
+
+    match /events/{eventId} {
+      allow get: if isValidId(eventId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(eventId)
+        && isValidEvent(incoming())
+        && incoming().id == eventId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidEvent(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status != 'Sold Out'
+            && existing().status != 'Completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['registeredCount', 'updatedAt'])
+            && incoming().registeredCount >= existing().registeredCount + 1
+            && incoming().registeredCount <= existing().registeredCount + 5
+            && incoming().registeredCount <= existing().capacity
+          )
+        );
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    match /registrations/{registrationId} {
+      allow get: if isValidId(registrationId) && (
+        isAdmin() || (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(registrationId)
+        && isValidRegistration(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().checkedIn == false
+        && incoming().ticketStatus == 'Active'
+        && incoming().paymentStatus in ['Paid (Test)', 'Pending']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/events/$(incoming().eventId));
+      allow update: if isVerifiedUser()
+        && isValidId(registrationId)
+        && isValidRegistration(incoming())
+        && incoming().userId == existing().userId
+        && incoming().eventId == existing().eventId
+        && incoming().ticketCode == existing().ticketCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && existing().ticketStatus == 'Active'
+            && incoming().ticketStatus == 'Cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['ticketStatus', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(registrationId);
+    }
+
+    match /gallery/{photoId} {
+      allow get: if isValidId(photoId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(photoId)
+        && isValidGalleryItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(photoId)
+        && isValidGalleryItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(photoId);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || isOwner(userId));
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'college', 'phone', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || isOwner(adminId));
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminDoc(incoming())
+        && incoming().uid == adminId
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+  }
+}
