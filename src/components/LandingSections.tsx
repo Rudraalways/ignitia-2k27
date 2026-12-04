@@ -181,6 +181,207 @@ export function LandingSections({
         </div>
       </section>
 
+      <section id="events" className="bg-zinc-50/70 border-b border-zinc-200 py-14 lg:py-20">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+            <div className="space-y-2 max-w-2xl">
+              <p className="text-xs font-semibold tracking-wide text-amber-800">
+                01. Registrations &amp; Passes
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950">
+                Events &amp; Ticket Lineup
+              </h2>
+              <p className="text-sm sm:text-base text-zinc-600">
+                Reserve solo passes or team slots with instant QR ticket issuance via our sandbox
+                test payment gateway.
+              </p>
+            </div>
+
+            <div className="relative w-full lg:w-72 shrink-0">
+              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search events or venues..."
+                aria-label="Search events or venues"
+                className="w-full pl-10 pr-4 py-2.5 min-h-[42px] text-sm bg-white border border-zinc-300 rounded-lg text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-8">
+            <div className="inline-flex items-center gap-1 p-1 bg-zinc-200/70 rounded-lg">
+              {EVENT_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    selectedCategory === cat
+                      ? 'bg-white text-zinc-950 shadow-sm'
+                      : 'text-zinc-600 hover:text-zinc-950'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {loadingEvents ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className="bg-white border border-zinc-200 rounded-xl overflow-hidden animate-pulse"
+                >
+                  <div className="aspect-[4/3] bg-zinc-200" />
+                  <div className="p-6 space-y-3">
+                    <div className="h-4 w-1/3 bg-zinc-200 rounded" />
+                    <div className="h-6 w-3/4 bg-zinc-200 rounded" />
+                    <div className="h-12 w-full bg-zinc-100 rounded" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredEvents.length === 0 ? (
+            <div className="bg-white border border-zinc-200 rounded-xl p-10 text-center space-y-3">
+              <p className="font-display text-lg font-semibold text-zinc-900">
+                No matching events found
+              </p>
+              <p className="text-sm text-zinc-600">
+                Try clearing your search filter or switching event categories.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory('All');
+                  setSearchQuery('');
+                }}
+                className="px-4 py-2 text-sm font-medium text-white bg-zinc-900 rounded-lg hover:bg-zinc-800 cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredEvents.map((event) => {
+                const remaining = Math.max(0, event.capacity - event.registeredCount);
+                const soldOut = event.status === 'Sold Out' || remaining === 0;
+                const fillPct = Math.min(
+                  100,
+                  Math.round((event.registeredCount / Math.max(1, event.capacity)) * 100)
+                );
+
+                return (
+                  <article
+                    key={event.id}
+                    className="bg-white border border-zinc-200 rounded-xl overflow-hidden flex flex-col justify-between transition-transform duration-150 hover:-translate-y-0.5"
+                  >
+                    <div>
+                      <div className="aspect-[4/3] relative bg-zinc-900 overflow-hidden">
+                        <FestImage
+                          src={event.imageUrl}
+                          alt={event.title}
+                          fallbackTitle={event.title}
+                          className="w-full h-full object-cover object-top"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none" />
+                        <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs font-medium text-white">
+                          <span>{event.day}</span>
+                          <span className="font-mono tabular-nums">
+                            {event.price === 0 ? 'Free Entry' : `₹${event.price}`}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-5 sm:p-6 space-y-3">
+                        <div className="flex items-center flex-wrap gap-2 text-xs text-zinc-500 font-medium">
+                          <span className="text-amber-800">{event.category}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{event.teamSize}</span>
+                          <span aria-hidden="true">·</span>
+                          <span
+                            className={
+                              soldOut
+                                ? 'text-red-700 font-semibold'
+                                : event.status === 'Filling Fast'
+                                ? 'text-amber-800 font-semibold'
+                                : 'text-emerald-800'
+                            }
+                          >
+                            {soldOut ? 'Sold Out' : event.status}
+                          </span>
+                        </div>
+
+                        <h3 className="font-display text-xl font-bold text-zinc-950 leading-snug">
+                          {event.title}
+                        </h3>
+
+                        <p className="text-sm text-zinc-600 leading-relaxed line-clamp-3">
+                          {event.description}
+                        </p>
+
+                        <div className="pt-2 space-y-1.5 text-xs text-zinc-600">
+                          <div className="flex items-center gap-2">
+                            <Calendar className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                            <span className="truncate">{event.timeSlot}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <MapPin className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                            <span className="truncate">{event.venue}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="px-5 sm:px-6 pb-5 sm:pb-6 pt-3 border-t border-zinc-100 space-y-3">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs text-zinc-500 tabular-nums">
+                          <span>{remaining} seats remaining</span>
+                          <span>{fillPct}% booked</span>
+                        </div>
+                        <div className="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${
+                              soldOut
+                                ? 'bg-red-600'
+                                : fillPct > 75
+                                ? 'bg-amber-600'
+                                : 'bg-zinc-900'
+                            }`}
+                            style={{ width: `${fillPct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={soldOut || event.status === 'Completed'}
+                        onClick={() => onSelectEventForCheckout(event)}
+                        className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                          soldOut || event.status === 'Completed'
+                            ? 'bg-zinc-100 text-zinc-400 cursor-not-allowed'
+                            : 'bg-zinc-950 text-white hover:bg-zinc-800 cursor-pointer'
+                        }`}
+                      >
+                        <Ticket className="w-4 h-4 text-amber-400" />
+                        {soldOut
+                          ? 'Registrations Closed'
+                          : event.price === 0
+                          ? 'Claim Free Pass'
+                          : `Register · ₹${event.price}`}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
     </div>
   );
 }
