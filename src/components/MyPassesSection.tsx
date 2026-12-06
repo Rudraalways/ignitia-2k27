@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { User } from 'firebase/auth';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Ticket, QrCode, LogIn, Calendar, MapPin } from 'lucide-react';
@@ -159,7 +159,11 @@ export function MyPassesSection({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  
+                  {reg.ticketStatus === 'Active' && !reg.id.startsWith('preview-') && (
+                    <button
+                      type="button"
+                      disabled={cancellingId === reg.id}
+                      onClick={() => handleCancelPass(reg)}
                       className="px-3 py-2 text-xs font-medium text-red-700 border border-red-200 rounded-lg hover:bg-red-50 cursor-pointer"
                     >
                       {cancellingId === reg.id ? 'Cancelling...' : 'Cancel'}
