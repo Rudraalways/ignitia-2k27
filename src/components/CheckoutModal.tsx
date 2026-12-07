@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { User } from 'firebase/auth';
 import {
   doc,
@@ -425,6 +425,301 @@ export function CheckoutModal({
             </>
           )}
 
+          {step === 'gateway' && (
+            <>
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 text-xs sm:text-sm text-amber-950">
+                  <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span>
+                    <strong>Dumpy Test Payment Gateway</strong> · Sandbox mode active. No real money
+                    is charged.
+                  </span>
+                </div>
+                <span className="font-mono text-xs font-bold text-amber-900 tabular-nums shrink-0">
+                  ₹{totalAmount}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('Test Card')}
+                  className={`flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+                    paymentMethod === 'Test Card'
+                      ? 'bg-zinc-950 text-white border-zinc-950'
+                      : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                  }`}
+                >
+                  <CreditCard className="w-4 h-4" />
+                  Test Card
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('Test UPI')}
+                  className={`flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+                    paymentMethod === 'Test UPI'
+                      ? 'bg-zinc-950 text-white border-zinc-950'
+                      : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                  }`}
+                >
+                  <Smartphone className="w-4 h-4" />
+                  Test UPI
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('Test Netbanking')}
+                  className={`flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+                    paymentMethod === 'Test Netbanking'
+                      ? 'bg-zinc-950 text-white border-zinc-950'
+                      : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                  }`}
+                >
+                  <Landmark className="w-4 h-4" />
+                  Netbanking
+                </button>
+              </div>
+
+              {paymentMethod === 'Test Card' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCardNumber('4242 4242 4242 4242');
+                        setSimulateDecline(false);
+                      }}
+                      className="px-2.5 py-1.5 rounded border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 font-mono text-zinc-800 cursor-pointer"
+                    >
+                      Preset Success: 4242 •••• 4242
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCardNumber('4000 0000 0000 0002')}
+                      className="px-2.5 py-1.5 rounded border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 font-mono text-zinc-800 cursor-pointer"
+                    >
+                      Preset Decline: 4000 •••• 0002
+                    </button>
+                  </div>
+
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-medium text-zinc-700">Test Card Number</span>
+                    <input
+                      type="text"
+                      value={cardNumber}
+                      onChange={(e) => setCardNumber(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm font-mono border border-zinc-300 rounded-lg focus:outline-none focus:border-zinc-900"
+                    />
+                  </label>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <label className="block space-y-1.5">
+                      <span className="text-xs font-medium text-zinc-700">Expiry (MM/YY)</span>
+                      <input
+                        type="text"
+                        value={cardExpiry}
+                        onChange={(e) => setCardExpiry(e.target.value)}
+                        className="w-full px-3.5 py-2.5 text-sm font-mono border border-zinc-300 rounded-lg focus:outline-none focus:border-zinc-900"
+                      />
+                    </label>
+                    <label className="block space-y-1.5">
+                      <span className="text-xs font-medium text-zinc-700">CVV</span>
+                      <input
+                        type="password"
+                        value={cardCvv}
+                        maxLength={4}
+                        onChange={(e) => setCardCvv(e.target.value)}
+                        className="w-full px-3.5 py-2.5 text-sm font-mono border border-zinc-300 rounded-lg focus:outline-none focus:border-zinc-900"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {paymentMethod === 'Test UPI' && (
+                <div className="space-y-3">
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-medium text-zinc-700">
+                      Test UPI VPA (use <code className="font-mono">fail@upi</code> to simulate failure)
+                    </span>
+                    <input
+                      type="text"
+                      value={upiId}
+                      onChange={(e) => setUpiId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm font-mono border border-zinc-300 rounded-lg focus:outline-none focus:border-zinc-900"
+                    />
+                  </label>
+                </div>
+              )}
+
+              {paymentMethod === 'Test Netbanking' && (
+                <div className="space-y-3">
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-medium text-zinc-700">Select Sandbox Bank</span>
+                    <select
+                      value={testBank}
+                      onChange={(e) => setTestBank(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm border border-zinc-300 rounded-lg bg-white focus:outline-none focus:border-zinc-900"
+                    >
+                      <option value="Campus National Test Bank">Campus National Test Bank</option>
+                      <option value="Sandbox Reserve Bank">Sandbox Reserve Bank</option>
+                      <option value="Demo Federal Testing Bank">Demo Federal Testing Bank</option>
+                    </select>
+                  </label>
+                </div>
+              )}
+
+              <label className="flex items-center gap-2.5 text-xs text-zinc-600 cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={simulateDecline}
+                  onChange={(e) => setSimulateDecline(e.target.checked)}
+                  className="rounded border-zinc-300"
+                />
+                <span>Simulate gateway decline (QA testing)</span>
+              </label>
+
+              <div className="pt-3 border-t border-zinc-200 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setStep('details')}
+                  className="px-4 py-2.5 text-sm font-medium text-zinc-700 border border-zinc-300 rounded-lg hover:bg-zinc-50 cursor-pointer"
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={handleInitiateGatewayAuth}
+                  className="px-6 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-zinc-950 rounded-lg hover:bg-zinc-800 cursor-pointer"
+                >
+                  Pay ₹{totalAmount.toLocaleString('en-IN')} (Test)
+                </button>
+              </div>
+            </>
+          )}
+
+          {step === 'otp' && (
+            <div className="space-y-5 py-2">
+              <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-1">
+                <p className="text-sm font-semibold text-zinc-950">
+                  Dumpy 3DS Sandbox Authorization
+                </p>
+                <p className="text-xs text-zinc-600">
+                  Enter test OTP <strong className="font-mono text-zinc-950">1234</strong> to
+                  authorize ₹{totalAmount.toLocaleString('en-IN')} via {paymentMethod}.
+                </p>
+              </div>
+
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium text-zinc-700">Sandbox OTP Code</span>
+                <input
+                  type="text"
+                  value={otpInput}
+                  maxLength={6}
+                  onChange={(e) => setOtpInput(e.target.value)}
+                  className="w-full px-4 py-3 text-center font-mono text-lg tracking-[0.4em] border border-zinc-300 rounded-lg focus:outline-none focus:border-zinc-900"
+                />
+              </label>
+
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <button
+                  type="button"
+                  disabled={processing}
+                  onClick={() => setStep('gateway')}
+                  className="px-4 py-2.5 text-sm font-medium text-zinc-700 border border-zinc-300 rounded-lg hover:bg-zinc-50 cursor-pointer"
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  disabled={processing}
+                  onClick={() => finalizeBooking(paymentMethod)}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-zinc-950 rounded-lg hover:bg-zinc-800 cursor-pointer"
+                >
+                  {processing && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {processing ? 'Authorizing...' : 'Authorize & Issue Ticket'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 'confirmed' && confirmedTicket && (
+            <div className="space-y-5">
+              <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                <div className="text-xs sm:text-sm">
+                  <p className="font-semibold">Registration Confirmed</p>
+                  <p>
+                    {savedToCloud
+                      ? 'Your ticket is saved in Firestore and available under My Passes.'
+                      : 'Issued in local preview mode (publish the catalog in Organizer Hub to sync to Firestore).'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-zinc-950 text-white p-6 border border-zinc-800 space-y-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-medium text-amber-400">IGNITIA 2K27 · OFFICIAL PASS</p>
+                    <h3 className="font-display text-xl font-bold mt-1">
+                      {confirmedTicket.eventTitle}
+                    </h3>
+                    <p className="text-xs text-zinc-400 mt-1">
+                      {confirmedTicket.eventDay} · {confirmedTicket.eventTimeSlot}
+                    </p>
+                    <p className="text-xs text-zinc-400">{confirmedTicket.eventVenue}</p>
+                  </div>
+                  <QrCodeSvg value={confirmedTicket.ticketCode} size={96} />
+                </div>
+
+                <div className="pt-4 border-t border-zinc-800 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                  <div>
+                    <p className="text-zinc-500">Ticket ID</p>
+                    <p className="font-mono font-semibold text-amber-300 mt-0.5">
+                      {confirmedTicket.ticketCode}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-zinc-500">Attendee</p>
+                    <p className="font-medium text-white mt-0.5 truncate">
+                      {confirmedTicket.attendeeName}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-zinc-500">Passes</p>
+                    <p className="font-mono font-medium text-white mt-0.5 tabular-nums">
+                      {confirmedTicket.quantity}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-zinc-500">Payment</p>
+                    <p className="font-mono font-medium text-white mt-0.5 tabular-nums">
+                      {confirmedTicket.amountPaid === 0
+                        ? 'Free Pass'
+                        : `₹${confirmedTicket.amountPaid} (${confirmedTicket.paymentMethod})`}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-zinc-800 border border-zinc-300 rounded-lg hover:bg-zinc-50 cursor-pointer"
+                >
+                  <Printer className="w-4 h-4" />
+                  Print Pass
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-6 py-2.5 text-sm font-semibold text-white bg-zinc-950 rounded-lg hover:bg-zinc-800 cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
