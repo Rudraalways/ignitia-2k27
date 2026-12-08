@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   collection,
@@ -791,6 +791,445 @@ export function AdminDashboard({
         </div>
       )}
 
+      {activeTab === 'events' && (
+        <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold text-zinc-600">
+                  <th className="py-3 px-4">Event</th>
+                  <th className="py-3 px-4">Schedule &amp; Venue</th>
+                  <th className="py-3 px-4 text-right">Price</th>
+                  <th className="py-3 px-4 text-right">Booked / Cap</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Logistics</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 text-xs sm:text-sm">
+                {events.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-zinc-500 space-y-3">
+                      <p>No cloud events published yet. Click "Publish Starter Catalog" or "Create Event".</p>
+                    </td>
+                  </tr>
+                ) : (
+                  events.map((ev) => (
+                    <tr key={ev.id} className="hover:bg-zinc-50/70">
+                      <td className="py-3 px-4">
+                        <p className="font-semibold text-zinc-950">{ev.title}</p>
+                        <p className="text-xs text-zinc-500">
+                          {ev.category} · {ev.teamSize}
+                        </p>
+                      </td>
+                      <td className="py-3 px-4">
+                        <p className="text-zinc-900">
+                          {ev.day} · {ev.timeSlot}
+                        </p>
+                        <p className="text-xs text-zinc-500">{ev.venue}</p>
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
+                        {ev.price === 0 ? 'Free' : `₹${ev.price}`}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
+                        {ev.registeredCount} / {ev.capacity}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap font-semibold text-xs">
+                        {ev.status}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditEventModal(ev)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEvent(ev.id)}
+                            className="p-1.5 text-zinc-400 hover:text-red-700 cursor-pointer"
+                            aria-label={`Delete ${ev.title}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'gallery' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onSubmit={handleAddGalleryItem}
+            className="lg:col-span-4 bg-white border border-zinc-200 rounded-xl p-5 space-y-4 h-fit"
+          >
+            <h2 className="font-display text-lg font-bold text-zinc-950">Add Gallery Moment</h2>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-zinc-700">Photo Title</span>
+              <input
+                type="text"
+                required
+                value={galTitle}
+                maxLength={120}
+                onChange={(e) => setGalTitle(e.target.value)}
+                placeholder="Opening Night Percussion"
+                className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-zinc-700">Category</span>
+                <select
+                  value={galCategory}
+                  onChange={(e) => setGalCategory(e.target.value as GalleryCategory)}
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white"
+                >
+                  <option value="Pro-Nite">Pro-Nite</option>
+                  <option value="Technical">Technical</option>
+                  <option value="Cultural">Cultural</option>
+                  <option value="Campus">Campus</option>
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-zinc-700">Edition</span>
+                <input
+                  type="text"
+                  value={galYear}
+                  maxLength={20}
+                  onChange={(e) => setGalYear(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg"
+                />
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-zinc-700">Fest Photo Preset</span>
+              <select
+                value={galImageUrl}
+                onChange={(e) => setGalImageUrl(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white"
+              >
+                {IMAGE_PRESETS.map((p) => (
+                  <option key={p.url} value={p.url}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-zinc-700">Caption</span>
+              <textarea
+                rows={3}
+                required
+                value={galCaption}
+                maxLength={300}
+                onChange={(e) => setGalCaption(e.target.value)}
+                placeholder="Describe this moment..."
+                className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg"
+              />
+            </label>
+            <button
+              type="submit"
+              className="w-full py-2.5 text-sm font-semibold text-white bg-zinc-950 rounded-lg hover:bg-zinc-800 cursor-pointer"
+            >
+              Publish Photo
+            </button>
+          </form>
+
+          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {gallery.length === 0 ? (
+              <div className="sm:col-span-2 bg-white border border-zinc-200 rounded-xl p-8 text-center text-sm text-zinc-500">
+                No cloud gallery photos published yet.
+              </div>
+            ) : (
+              gallery.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white border border-zinc-200 rounded-xl overflow-hidden flex flex-col justify-between"
+                >
+                  <img
+                    src={item.imageUrl}
+                    alt={item.title}
+                    referrerPolicy="no-referrer"
+                    className="aspect-[4/3] w-full object-cover"
+                  />
+                  <div className="p-4 flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs text-amber-800 font-medium">
+                        {item.category} · {item.year}
+                      </p>
+                      <p className="font-semibold text-sm text-zinc-950">{item.title}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteGalleryItem(item.id)}
+                      className="p-1.5 text-zinc-400 hover:text-red-700 cursor-pointer"
+                      aria-label={`Delete ${item.title}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'team' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onSubmit={handleAddAdmin}
+            className="lg:col-span-5 bg-white border border-zinc-200 rounded-xl p-5 space-y-4 h-fit"
+          >
+            <h2 className="font-display text-lg font-bold text-zinc-950">Grant Organizer Access</h2>
+            <p className="text-xs text-zinc-600">
+              Add a co-organizer by their Firebase User UID and Google email so they can manage
+              events and attendee check-ins.
+            </p>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-zinc-700">Firebase User UID</span>
+              <input
+                type="text"
+                required
+                value={newAdminUid}
+                onChange={(e) => setNewAdminUid(e.target.value)}
+                placeholder="e.g. XyZ123abc..."
+                className="w-full px-3 py-2 text-sm font-mono border border-zinc-300 rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-zinc-700">Organizer Email</span>
+              <input
+                type="email"
+                required
+                value={newAdminEmail}
+                onChange={(e) => setNewAdminEmail(e.target.value)}
+                placeholder="coordinator@college.edu"
+                className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg"
+              />
+            </label>
+            <button
+              type="submit"
+              className="w-full py-2.5 text-sm font-semibold text-white bg-zinc-950 rounded-lg hover:bg-zinc-800 cursor-pointer"
+            >
+              Add Co-Organizer
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 bg-white border border-zinc-200 rounded-xl divide-y divide-zinc-100">
+            <div className="p-4 bg-zinc-50">
+              <p className="text-xs font-semibold text-zinc-500">Lead Bootstrapped Organizer</p>
+              <p className="text-sm font-semibold text-zinc-950 mt-0.5">{ADMIN_EMAIL}</p>
+            </div>
+            {admins.map((adm) => (
+              <div key={adm.id} className="p-4 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-zinc-950">{adm.email}</p>
+                  <p className="font-mono text-xs text-zinc-500">{adm.uid}</p>
+                </div>
+                <span className="text-xs font-medium text-zinc-600">{adm.role}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {eventForm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isNewEvent ? 'Create event' : 'Edit event'}
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <form
+            onSubmit={handleSaveEvent}
+            className="bg-white border border-zinc-200 rounded-2xl w-full max-w-xl p-6 space-y-4 my-auto"
+          >
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
+              <h2 className="font-display text-lg font-bold text-zinc-950">
+                {isNewEvent ? 'Create New Event' : `Edit ${eventForm.title}`}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEventForm(null)}
+                className="p-1.5 text-zinc-500 hover:text-zinc-950 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="text-xs font-medium text-zinc-700">Event Title</span>
+                <input
+                  type="text"
+                  required
+                  value={eventForm.title}
+                  maxLength={120}
+                  onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-zinc-700">Category</span>
+                <select
+                  value={eventForm.category}
+                  onChange={(e) =>
+                    setEventForm({ ...eventForm, category: e.target.value as EventCategory })
+                  }
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white"
+                >
+                  <option value="Technical">Technical</option>
+                  <option value="Cultural">Cultural</option>
+                  <option value="Pro-Show">Pro-Show</option>
+                  <option value="Workshop">Workshop</option>
+                  <option value="Sports">Sports</option>
+                </select>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-zinc-700">Festival Day</span>
+                <select
+                  value={eventForm.day}
+                  onChange={(e) => setEventForm({ ...eventForm, day: e.target.value as EventDay })}
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white"
+                >
+                  <option value="Day 1 · Mar 19">Day 1 · Mar 19</option>
+                  <option value="Day 2 · Mar 20">Day 2 · Mar 20</option>
+                  <option value="Day 3 · Mar 21">Day 3 · Mar 21</option>
+                </select>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-zinc-700">Time Slot</span>
+                <input
+                  type="text"
+                  required
+                  value={eventForm.timeSlot}
+                  maxLength={50}
+                  onChange={(e) => setEventForm({ ...eventForm, timeSlot: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-zinc-700">Venue</span>
+                <input
+                  type="text"
+                  required
+                  value={eventForm.venue}
+                  maxLength={100}
+                  onChange={(e) => setEventForm({ ...eventForm, venue: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-zinc-700">Ticket Price (₹)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={50000}
+                  value={eventForm.price}
+                  onChange={(e) => setEventForm({ ...eventForm, price: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-sm font-mono border border-zinc-300 rounded-lg"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-zinc-700">Capacity</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={10000}
+                  value={eventForm.capacity}
+                  onChange={(e) => setEventForm({ ...eventForm, capacity: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-sm font-mono border border-zinc-300 rounded-lg"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-zinc-700">Team Size</span>
+                <input
+                  type="text"
+                  value={eventForm.teamSize}
+                  maxLength={40}
+                  onChange={(e) => setEventForm({ ...eventForm, teamSize: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-zinc-700">Status</span>
+                <select
+                  value={eventForm.status}
+                  onChange={(e) =>
+                    setEventForm({ ...eventForm, status: e.target.value as EventStatus })
+                  }
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white"
+                >
+                  <option value="Open">Open</option>
+                  <option value="Filling Fast">Filling Fast</option>
+                  <option value="Sold Out">Sold Out</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </label>
+
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="text-xs font-medium text-zinc-700">Cover Photography</span>
+                <select
+                  value={eventForm.imageUrl}
+                  onChange={(e) => setEventForm({ ...eventForm, imageUrl: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white"
+                >
+                  {IMAGE_PRESETS.map((p) => (
+                    <option key={p.url} value={p.url}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="text-xs font-medium text-zinc-700">Description</span>
+                <textarea
+                  rows={3}
+                  required
+                  value={eventForm.description}
+                  maxLength={800}
+                  onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg"
+                />
+              </label>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-zinc-200">
+              <button
+                type="button"
+                onClick={() => setEventForm(null)}
+                className="px-4 py-2 text-sm font-medium text-zinc-700 border border-zinc-300 rounded-lg hover:bg-zinc-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 text-sm font-semibold text-white bg-zinc-950 rounded-lg hover:bg-zinc-800 cursor-pointer"
+              >
+                Save Event
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </section>
   );
 }
